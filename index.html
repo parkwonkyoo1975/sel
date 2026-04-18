@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>발산초 마음 안심 앱</title>
+    <style>
+        :root {
+            --main-pink: #FFC0CB;
+            --dark-pink: #FF69B4;
+            --bg-color: #FFF5F7;
+        }
+
+        body {
+            margin: 0; padding: 0; font-family: 'Nanum Gothic', sans-serif;
+            background-color: var(--bg-color); overflow: hidden; height: 100vh;
+        }
+
+        /* 로비 화면 (이름 선택) */
+        #lobby {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color); z-index: 2000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+
+        .lobby-card {
+            background: white; padding: 40px; border-radius: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05); text-align: center;
+            border: 5px solid var(--main-pink); width: 80%; max-width: 500px;
+        }
+
+        h1 { color: var(--dark-pink); margin-bottom: 30px; font-size: 2.5rem; }
+
+        #student-select {
+            width: 100%; padding: 20px; font-size: 2rem; border-radius: 15px;
+            border: 3px solid var(--main-pink); margin-bottom: 30px; appearance: none;
+            background: url('data:image/svg+xml;charset=US-ASCII,<svg%20xmlns="http://www.w3.org/2000/svg"%20width="292.4"%20height="292.4"><path%20fill="%23FF69B4"%20d="M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z"/></svg>') no-repeat right 20px center;
+            background-size: 20px;
+        }
+
+        .btn-start {
+            background: var(--dark-pink); color: white; border: none;
+            padding: 20px 50px; font-size: 2rem; border-radius: 50px;
+            cursor: pointer; font-weight: bold; box-shadow: 0 5px 15px rgba(255,105,180,0.4);
+        }
+
+        /* 메인 앱 레이아웃 */
+        .zoom-controls { position: fixed; top: 15px; right: 15px; z-index: 1000; }
+        .btn-zoom {
+            background: white; border: 2px solid var(--main-pink);
+            padding: 8px 16px; font-size: 18px; cursor: pointer; border-radius: 12px; margin-left: 8px;
+        }
+
+        .container { display: flex; width: 100%; height: 100%; transform-origin: top left; }
+
+        .left-panel {
+            flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            border-right: 5px dashed var(--main-pink); background-color: white; position: relative;
+        }
+
+        .cat-avatar { width: 70%; max-width: 400px; cursor: pointer; transition: transform 0.3s; }
+        .cat-bubble {
+            position: absolute; top: 12%; background: var(--main-pink);
+            padding: 20px 35px; border-radius: 40px; font-size: 2.2rem;
+            font-weight: bold; color: white; text-align: center; display: none;
+        }
+
+        .right-panel { flex: 1.3; display: flex; flex-direction: column; padding: 30px; box-sizing: border-box; }
+        #stt-window {
+            flex: 1; background: white; border-radius: 25px; padding: 30px;
+            font-size: 3rem; line-height: 1.5; overflow-y: auto;
+            border: 4px solid var(--main-pink); margin-bottom: 25px; word-break: keep-all;
+        }
+
+        .highlight { color: var(--dark-pink); font-weight: 900; text-decoration: underline; }
+
+        .mic-section { display: flex; align-items: center; justify-content: center; gap: 25px; }
+        #mic-btn {
+            width: 120px; height: 120px; border-radius: 50%; border: none;
+            background-color: var(--main-pink); font-size: 60px; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        #mic-btn.active { background-color: var(--dark-pink); transform: scale(1.1); box-shadow: 0 0 20px rgba(255,105,180,0.6); }
+    </style>
+</head>
+<body>
+
+    <div id="lobby">
+        <div class="lobby-card">
+            <h1>안녕! 누구니?</h1>
+            <select id="student-select">
+                <option value="" disabled selected>이름을 골라주세요</option>
+                <option value="고나윤">고나윤</option>
+                <option value="정효남">정효남</option>
+            </select>
+            <br>
+            <button class="btn-start" onclick="startApp()">시작하기</button>
+        </div>
+    </div>
+
+    <div class="zoom-controls">
+        <button class="btn-zoom" id="z-in">글자 크게 +</button>
+        <button class="btn-zoom" id="z-out">글자 작게 -</button>
+    </div>
+
+    <div class="container" id="app-body">
+        <div class="left-panel">
+            <div id="msg-box" class="cat-bubble">토닥토닥, 괜찮아.</div>
+            <img src="https://img.icons8.com/bubbles/500/000000/cat.png" class="cat-avatar" id="cat-img">
+            <p id="welcome-name" style="margin-top: 25px; font-size: 1.8rem; color: var(--dark-pink); font-weight: bold;"></p>
+        </div>
+
+        <div class="right-panel">
+            <div id="stt-window">선생님 말씀이 여기에 나와요.</div>
+            <div class="mic-section">
+                <button id="mic-btn">🎙️</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ★ 반드시 구글 앱스 스크립트 배포 URL을 다시 넣어주세요!
+        const WEB_APP_URL = "여기에_복사한_URL_주소를_넣어주세요";
+
+        let currentUser = "";
+
+        // API 로그 전송 함수
+        function saveLogToAPI(studentName, actionType, content) {
+            if (!WEB_APP_URL || WEB_APP_URL.includes("여기에_복사한")) return;
+            const payload = "studentName=" + encodeURIComponent(studentName) + 
+                            "&actionType=" + encodeURIComponent(actionType) + 
+                            "&content=" + encodeURIComponent(content);
+
+            fetch(WEB_APP_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: payload
+            }).catch(error => console.error('로그 저장 에러:', error));
+        }
+
+        // ---------- [새 기능 1] 다정한 음성 출력 (TTS) 함수 ----------
+        function playVoice(message) {
+            if ('speechSynthesis' in window) {
+                // 기존에 말하고 있던 것이 있다면 중단
+                window.speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(message);
+                utterance.lang = 'ko-KR';
+                utterance.rate = 0.95; // 약간 느리고 다정한 속도
+                utterance.pitch = 1.2; // 약간 높은 친근한 톤
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // ---------- [새 기능 2] 이름 자동 변환 함수 (나윤아, 효남아) ----------
+        function getCallName(fullName) {
+            if (!fullName) return "친구야";
+            // 성을 제외한 이름만 추출 (예: 고나윤 -> 나윤)
+            let firstName = fullName.length > 2 ? fullName.substring(1) : fullName;
+            
+            // 이름의 마지막 글자 받침 유무 확인 (유니코드 계산)
+            const lastCharCode = firstName.charCodeAt(firstName.length - 1) - 44032;
+            const hasJongseong = lastCharCode % 28 > 0; // 0보다 크면 받침이 있음
+            
+            return hasJongseong ? firstName + "아" : firstName + "야";
+        }
+
+        // 앱 시작
+        function startApp() {
+            const select = document.getElementById('student-select');
+            if (select.value === "") {
+                alert("이름을 선택해 주세요!");
+                return;
+            }
+            currentUser = select.value;
+            document.getElementById('lobby').style.display = 'none';
+            document.getElementById('welcome-name').innerText = currentUser + " 안녕!";
+            
+            // 스마트폰 환경에서 브라우저 오디오 권한을 풀기 위한 투명 음성 재생
+            if ('speechSynthesis' in window) {
+                const unlockAudio = new SpeechSynthesisUtterance('');
+                window.speechSynthesis.speak(unlockAudio);
+            }
+
+            saveLogToAPI(currentUser, "접속", "앱을 시작함");
+        }
+
+        // 화면 배율 조정
+        let currentScale = 1.0;
+        const appBody = document.getElementById('app-body');
+        document.getElementById('z-in').onclick = () => { currentScale += 0.1; updateScale(); };
+        document.getElementById('z-out').onclick = () => { currentScale -= 0.1; updateScale(); };
+        function updateScale() {
+            appBody.style.transform = 'scale(' + currentScale + ')';
+            appBody.style.width = (100 / currentScale) + '%';
+            appBody.style.height = (100 / currentScale) + '%';
+        }
+
+        // 고양이 터치 상호작용
+        const healingWords = ["괜찮아.", "소중해.", "잘하고 있어.", "선생님은 네 편이야.", "쓰담쓰담."];
+        const catImg = document.getElementById('cat-img');
+        const msgBox = document.getElementById('msg-box');
+
+        function sayHello() {
+            const msg = healingWords[Math.floor(Math.random() * healingWords.length)];
+            msgBox.innerText = msg;
+            msgBox.style.display = 'block';
+            setTimeout(() => { msgBox.style.display = 'none'; }, 3000);
+            
+            // 고양이를 만졌을 때 음성도 같이 들려주면 더욱 좋습니다!
+            playVoice(msg);
+            
+            saveLogToAPI(currentUser, "고양이 터치", msg + " 메시지 확인");
+        }
+        catImg.addEventListener('click', sayHello);
+        catImg.addEventListener('touchstart', (e) => { e.preventDefault(); sayHello(); });
+
+        // STT 설정 및 오류 처리
+        const micBtn = document.getElementById('mic-btn');
+        const sttWindow = document.getElementById('stt-window');
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            sttWindow.innerText = "이 기기(브라우저)는 마이크를 지원하지 않아요. 구글 크롬(Chrome) 앱으로 열어주세요.";
+        } else {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'ko-KR';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            let isListening = false;
+
+            function toggleMic(e) { 
+                if(e) e.preventDefault(); 
+                
+                if (!isListening) {
+                    window.speechSynthesis.cancel(); // 새 음성 인식을 시작하면 말하던 것을 멈춤
+                    try { recognition.start(); } catch(err) { console.log(err); }
+                    isListening = true;
+                    micBtn.classList.add('active'); 
+                    sttWindow.innerHTML = "듣고 있어요.<br><span style='font-size: 2.2rem; color: var(--dark-pink);'>화면 쪽으로 조금 더 가까이 와서 크게 말해볼까?</span>"; 
+                } else {
+                    recognition.stop(); 
+                    isListening = false;
+                    micBtn.classList.remove('active'); 
+                    if(sttWindow.innerText.includes("듣고 있어요")) {
+                        sttWindow.innerText = "선생님 말씀이 여기에 나와요.";
+                    }
+                }
+            }
+
+            micBtn.addEventListener('click', toggleMic);
+            micBtn.addEventListener('touchend', (e) => { e.preventDefault(); toggleMic(); });
+
+            recognition.onresult = (event) => {
+                let finalStr = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    finalStr += event.results[i][0].transcript;
+                }
+                sttWindow.innerHTML = finalStr.replace(/(한 번 더|크게|좋아|최고|사랑해|고마워|괜찮아|기다려)/g, '<span class="highlight">$1</span>');
+                
+                if (event.results[event.results.length - 1].isFinal) {
+                    saveLogToAPI(currentUser, "음성 인식", finalStr);
+                }
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                micBtn.classList.remove('active');
+                if(sttWindow.innerText.includes("듣고 있어요")) {
+                    sttWindow.innerText = "선생님 말씀이 여기에 나와요.";
+                }
+            };
+
+            // ---------- [새 기능 3] 에러 발생 시 다정한 음성 피드백 ----------
+            recognition.onerror = (event) => {
+                const callName = getCallName(currentUser); // 예: "나윤아"
+                
+                if (event.error === 'not-allowed') {
+                    sttWindow.innerText = "주소창 오른쪽 마이크 아이콘을 눌러 '허용'해주세요!";
+                } 
+                else if (event.error === 'no-speech') {
+                    // 소리가 너무 작거나 아무 말도 하지 않았을 때
+                    const msg = `${callName}, 조금 더 크게 말해 줄래?`;
+                    sttWindow.innerHTML = `<span style='color: var(--dark-pink); font-weight: bold;'>${msg}</span>`;
+                    playVoice(msg);
+                } 
+                else {
+                    // 발음이 뭉개지거나 기타 오류가 발생했을 때
+                    const msg = `${callName}, 잘 안 들려. 다시 한 번 말해볼까?`;
+                    sttWindow.innerHTML = `<span style='color: var(--dark-pink); font-weight: bold;'>${msg}</span>`;
+                    playVoice(msg);
+                }
+                
+                isListening = false;
+                micBtn.classList.remove('active');
+            };
+        }
+    </script>
+</body>
+</html>
